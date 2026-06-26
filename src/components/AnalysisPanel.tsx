@@ -188,7 +188,7 @@ export default function AnalysisPanel({ analysis }: Props) {
                 contentStyle={{ backgroundColor: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }}
                 labelStyle={{ color: 'white', fontWeight: 'bold' }}
                 itemStyle={{ color: config.color }}
-                formatter={(val: number) => [`${val}%`, 'Probabilidad']}
+                formatter={(val: unknown) => [`${val}%`, 'Probabilidad']}
               />
               <Bar dataKey="probability" radius={[4, 4, 0, 0]}>
                 {probabilityDistribution.map((_, index) => (

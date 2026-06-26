@@ -161,7 +161,6 @@ function analyzeBasketball(game: Game): Omit<ProbabilisticAnalysis, 'game'> {
 
   const homeFG = rand(43, 52);
   const away3P = rand(33, 42);
-  const homeFT = rand(70, 85);
   const awayFT = rand(70, 85);
   const homeTOV = rand(10, 17, 0);
   const awayTOV = rand(10, 17, 0);

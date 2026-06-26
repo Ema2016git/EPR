@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Game, Sport, Team } from '../types';
+import type { Game, Sport } from '../types';
 
 const SPORTS_DB_BASE = 'https://www.thesportsdb.com/api/v1/json/3';
 
@@ -18,14 +18,6 @@ const SPORT_NAMES: Record<Sport, string> = {
   soccer: 'Soccer',
 };
 
-function parseTeam(t: Record<string, string>): Team {
-  return {
-    id: t.idTeam ?? t.idHomeTeam ?? t.idAwayTeam ?? Math.random().toString(),
-    name: t.strHomeTeam ?? t.strAwayTeam ?? t.strTeam ?? 'Unknown',
-    abbreviation: (t.strHomeTeam ?? t.strTeam ?? 'UNK').substring(0, 3).toUpperCase(),
-    logo: t.strHomeTeamBadge ?? t.strAwayTeamBadge ?? t.strTeamBadge,
-  };
-}
 
 function parseEventToGame(event: Record<string, string>, sport: Sport): Game {
   const homeScore = event.intHomeScore ? parseInt(event.intHomeScore) : undefined;
