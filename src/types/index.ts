@@ -3,7 +3,7 @@ export type Sport = 'baseball' | 'basketball' | 'football' | 'soccer';
 export interface SportConfig {
   id: Sport;
   name: string;
-  emoji: string;
+  logo: string;
   color: string;
   bgGradient: string;
 }

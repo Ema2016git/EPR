@@ -1,0 +1,6 @@
+<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+  <rect width="60" height="60" rx="12" fill="#1D428A"/>
+  <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="18" fill="#FFFFFF" letter-spacing="1">NBA</text>
+  <rect x="5" y="8" width="50" height="3" rx="1.5" fill="#C8102E"/>
+  <rect x="5" y="49" width="50" height="3" rx="1.5" fill="#C8102E"/>
+</svg>

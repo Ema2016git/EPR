@@ -1,33 +1,37 @@
 import type { SportConfig } from '../types';
+import mlbLogo from '../assets/logos/mlb.svg';
+import nbaLogo from '../assets/logos/nba.svg';
+import nflLogo from '../assets/logos/nfl.svg';
+import soccerLogo from '../assets/logos/soccer.svg';
 
 export const SPORTS: SportConfig[] = [
   {
     id: 'baseball',
     name: 'Baseball (MLB)',
-    emoji: '⚾',
-    color: '#f59e0b',
-    bgGradient: 'from-amber-900/40 to-amber-800/20',
+    logo: mlbLogo,
+    color: '#BF0D3E',
+    bgGradient: 'from-red-900/40 to-blue-900/20',
   },
   {
     id: 'basketball',
     name: 'Basketball (NBA)',
-    emoji: '🏀',
-    color: '#f97316',
-    bgGradient: 'from-orange-900/40 to-orange-800/20',
+    logo: nbaLogo,
+    color: '#1D428A',
+    bgGradient: 'from-blue-900/40 to-red-900/20',
   },
   {
     id: 'football',
     name: 'American Football (NFL)',
-    emoji: '🏈',
-    color: '#22c55e',
-    bgGradient: 'from-green-900/40 to-green-800/20',
+    logo: nflLogo,
+    color: '#013369',
+    bgGradient: 'from-blue-900/40 to-red-900/20',
   },
   {
     id: 'soccer',
-    name: 'Soccer / Fútbol',
-    emoji: '⚽',
-    color: '#3b82f6',
-    bgGradient: 'from-blue-900/40 to-blue-800/20',
+    name: 'Fútbol',
+    logo: soccerLogo,
+    color: '#1B5E20',
+    bgGradient: 'from-green-900/40 to-green-800/20',
   },
 ];
 

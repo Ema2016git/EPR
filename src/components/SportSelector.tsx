@@ -27,7 +27,11 @@ export default function SportSelector({ selected, onSelect }: Props) {
               `}
               style={isSelected ? { borderColor: sport.color, boxShadow: `0 0 20px ${sport.color}40` } : {}}
             >
-              <span className="text-5xl">{sport.emoji}</span>
+              <img
+                src={sport.logo}
+                alt={sport.name}
+                className="w-14 h-14 object-contain"
+              />
               <span className="text-sm font-semibold text-center leading-tight text-white/90">
                 {sport.name}
               </span>

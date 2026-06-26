@@ -142,7 +142,7 @@ export default function Home() {
           {step >= 2 && sport && (
             <section className="bg-white/5 rounded-2xl p-6 border border-white/10">
               <h2 className="font-bold text-white mb-4 flex items-center gap-2">
-                <span className="text-xl">{config?.emoji}</span>
+                {config?.logo && <img src={config.logo} alt="" className="w-7 h-7 object-contain" />}
                 Próximos partidos de {config?.name}
               </h2>
               <GameSearch

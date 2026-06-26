@@ -98,7 +98,7 @@ export default function AnalysisPanel({ analysis }: Props) {
         style={{ background: `linear-gradient(135deg, ${config.color}20, ${config.color}08)`, borderColor: `${config.color}40` }}
       >
         <div className="flex items-center justify-between mb-4">
-          <span className="text-2xl">{config.emoji}</span>
+          <img src={config.logo} alt="" className="w-8 h-8 object-contain" />
           <ConfidenceBadge value={confidenceLevel} />
         </div>
 
