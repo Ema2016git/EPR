@@ -1,4 +1,4 @@
-import type { Game, ProbabilisticAnalysis, StatAnalysis, PlayerStat } from '../types';
+import type { Game, ProbabilisticAnalysis, StatAnalysis, PlayerStat, HeadToHead, WeatherCondition, InjuryInfo, BettingLine, Sport } from '../types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -23,6 +23,193 @@ function buildDistribution(lambda: number, range: number): { score: string; prob
     if (p > 0.005) dist.push({ score: String(k), probability: Math.round(p * 1000) / 10 });
   }
   return dist;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared generators for new features
+// ─────────────────────────────────────────────────────────────────────────────
+
+function pick<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function generateH2H(game: Game): HeadToHead {
+  const total = Math.floor(rand(8, 40, 0));
+  const homeWins = Math.floor(rand(2, total - 2, 0));
+  const draws = game.sport === 'soccer' ? Math.floor(rand(1, Math.min(6, total - homeWins), 0)) : 0;
+  const awayWins = total - homeWins - draws;
+  const streakTeam = Math.random() > 0.5;
+  const lastScores = game.sport === 'baseball' ? `${rand(2, 8, 0)}-${rand(1, 7, 0)}` :
+    game.sport === 'basketball' ? `${rand(100, 125, 0)}-${rand(98, 120, 0)}` :
+    game.sport === 'football' ? `${rand(14, 35, 0)}-${rand(10, 31, 0)}` :
+    `${rand(0, 3, 0)}-${rand(0, 2, 0)}`;
+  const daysAgo = Math.floor(rand(30, 300, 0));
+  const lastDate = new Date();
+  lastDate.setDate(lastDate.getDate() - daysAgo);
+
+  return {
+    homeWins,
+    awayWins,
+    draws,
+    totalGames: total,
+    homeStreak: streakTeam ? Math.floor(rand(1, 5, 0)) : 0,
+    awayStreak: streakTeam ? 0 : Math.floor(rand(1, 5, 0)),
+    lastResult: `${streakTeam ? game.homeTeam.name : game.awayTeam.name} ${lastScores}`,
+    lastDate: lastDate.toISOString().split('T')[0],
+  };
+}
+
+const WEATHER_CONDITIONS: WeatherCondition['condition'][] = ['sunny', 'cloudy', 'rainy', 'windy', 'dome'];
+
+const WEATHER_IMPACTS: Record<Sport, Record<string, { impact: string; metrics: string[] }>> = {
+  baseball: {
+    sunny: { impact: 'Condiciones ideales. El sol puede dificultar fly balls en innings tardios.', metrics: ['Fly balls', 'HR'] },
+    cloudy: { impact: 'Buena visibilidad. Sin factor climático relevante.', metrics: [] },
+    rainy: { impact: 'Riesgo de retraso. El terreno mojado afecta el fildeo y la velocidad de rolatas.', metrics: ['Errores', 'Hits por rolata', 'Robo de bases'] },
+    windy: { impact: 'Viento fuerte modifica la trayectoria de fly balls y HR. Factor clave para bateadores de poder.', metrics: ['HR', 'Fly balls', 'Ponches'] },
+    dome: { impact: 'Estadio techado — clima controlado, sin factores externos.', metrics: [] },
+    snowy: { impact: 'Condiciones extremas. Raro en MLB pero afectaría todo.', metrics: ['Todo'] },
+  },
+  basketball: {
+    sunny: { impact: 'Sin impacto — juego en cancha interior.', metrics: [] },
+    cloudy: { impact: 'Sin impacto — juego en cancha interior.', metrics: [] },
+    rainy: { impact: 'Sin impacto directo, pero podría afectar asistencia y energía del público.', metrics: ['Factor cancha'] },
+    windy: { impact: 'Sin impacto — juego en cancha interior.', metrics: [] },
+    dome: { impact: 'Cancha interior — condiciones controladas como siempre.', metrics: [] },
+    snowy: { impact: 'Sin impacto en cancha, pero viajes del equipo visitante podrían verse afectados.', metrics: ['Fatiga visitante'] },
+  },
+  football: {
+    sunny: { impact: 'Condiciones ideales para el juego aéreo. Calor excesivo puede afectar en el 4to cuarto.', metrics: ['Yardas por pase', 'Fatiga'] },
+    cloudy: { impact: 'Buenas condiciones. Sin factor climático significativo.', metrics: [] },
+    rainy: { impact: 'Lluvia afecta el grip del balón. Esperen más corridas y menos pases largos.', metrics: ['Fumbles', 'Yardas por pase', 'Yardas por carrera', 'Intercepciones'] },
+    windy: { impact: 'Viento fuerte impacta field goals y pases largos. Favorece el juego terrestre.', metrics: ['Field goals', 'Pases largos', 'Punts'] },
+    dome: { impact: 'Estadio techado — clima controlado, favorece el juego aéreo.', metrics: [] },
+    snowy: { impact: 'Nieve cambia el juego por completo. El terreno resbaloso favorece al equipo con mejor juego terrestre.', metrics: ['Todo', 'Turnovers'] },
+  },
+  soccer: {
+    sunny: { impact: 'Condiciones ideales. El calor puede afectar el ritmo en el segundo tiempo.', metrics: ['Ritmo', 'Fatiga'] },
+    cloudy: { impact: 'Buenas condiciones para fútbol. Sin factores externos relevantes.', metrics: [] },
+    rainy: { impact: 'Cancha mojada acelera el balón. Favorece pases rasos y dificulta el control.', metrics: ['Posesión', 'Pases completados', 'Disparos lejanos'] },
+    windy: { impact: 'Viento afecta centros, tiros de esquina y tiros libres lejanos.', metrics: ['Centros', 'Tiros libres', 'Balón aéreo'] },
+    dome: { impact: 'Estadio techado — condiciones controladas.', metrics: [] },
+    snowy: { impact: 'Nieve altera el rebote y la velocidad del balón. Juego más directo y menos elaborado.', metrics: ['Control', 'Pases', 'xG'] },
+  },
+};
+
+function generateWeather(game: Game): WeatherCondition {
+  const hasVenue = !!game.venue;
+  const isDome = hasVenue && ['dome', 'center', 'arena', 'forum', 'garden'].some(w => game.venue!.toLowerCase().includes(w));
+  const condition: WeatherCondition['condition'] = isDome ? 'dome' :
+    game.sport === 'basketball' ? 'dome' : pick(WEATHER_CONDITIONS.filter(c => c !== 'snowy'));
+
+  const impactData = WEATHER_IMPACTS[game.sport][condition] ?? WEATHER_IMPACTS[game.sport]['sunny'];
+
+  return {
+    temp: condition === 'dome' ? 21 : Math.round(rand(15, 38, 0)),
+    wind: condition === 'dome' ? 0 : condition === 'windy' ? Math.round(rand(25, 50, 0)) : Math.round(rand(3, 18, 0)),
+    condition,
+    humidity: condition === 'rainy' ? Math.round(rand(75, 95, 0)) : condition === 'dome' ? 45 : Math.round(rand(30, 70, 0)),
+    impact: impactData.impact,
+    affectedMetrics: impactData.metrics,
+  };
+}
+
+const PLAYER_NAMES: Record<Sport, Record<string, string[]>> = {
+  baseball: {
+    SP: ['Abridor', 'Lanzador Titular'],
+    C: ['Catcher', 'Receptor'],
+    SS: ['Shortstop', 'Campocorto'],
+    OF: ['Outfielder', 'Jardinero'],
+    '1B': ['Primera Base', 'Inicialista'],
+    RP: ['Relevista', 'Closer'],
+  },
+  basketball: {
+    PG: ['Base', 'Point Guard'],
+    SG: ['Escolta', 'Shooting Guard'],
+    SF: ['Alero', 'Small Forward'],
+    PF: ['Ala-Pivot', 'Power Forward'],
+    C: ['Pivot', 'Center'],
+  },
+  football: {
+    QB: ['Quarterback', 'Mariscal'],
+    RB: ['Running Back', 'Corredor'],
+    WR: ['Wide Receiver', 'Receptor'],
+    TE: ['Tight End'],
+    LB: ['Linebacker'],
+    CB: ['Cornerback', 'Esquinero'],
+    DE: ['Defensive End'],
+  },
+  soccer: {
+    GK: ['Portero', 'Arquero'],
+    CB: ['Central', 'Defensa Central'],
+    LB: ['Lateral Izq.', 'Defensa'],
+    CM: ['Mediocampista', 'Volante'],
+    CAM: ['Mediapunta', 'Enganche'],
+    ST: ['Delantero', 'Centro Delantero'],
+    RW: ['Extremo Der.', 'Punta'],
+  },
+};
+
+const INJURY_STATUSES: InjuryInfo['status'][] = ['out', 'doubtful', 'questionable'];
+
+function generateInjuries(game: Game): InjuryInfo[] {
+  const positions = Object.keys(PLAYER_NAMES[game.sport]);
+  const injuries: InjuryInfo[] = [];
+  const count = Math.floor(rand(2, 6, 0));
+
+  for (let i = 0; i < count; i++) {
+    const pos = pick(positions);
+    const names = PLAYER_NAMES[game.sport][pos];
+    const team: 'home' | 'away' = Math.random() > 0.5 ? 'home' : 'away';
+    const status = pick(INJURY_STATUSES);
+    const impact: InjuryInfo['impact'] = status === 'out' ? (Math.random() > 0.5 ? 'high' : 'medium') :
+      status === 'doubtful' ? 'medium' : 'low';
+
+    const notes = [
+      'Lesión en rodilla', 'Molestia muscular', 'Esguince de tobillo',
+      'Contusión en hombro', 'Lesión en isquiotibial', 'Dolor lumbar',
+      'Protocolo de conmoción', 'Lesión en muñeca', 'Tendinitis',
+      'Descanso preventivo', 'Tensión en cuádriceps', 'Lesión en codo',
+    ];
+
+    injuries.push({
+      playerName: `${pick(names)} #${Math.floor(rand(1, 55, 0))}`,
+      team,
+      position: pos,
+      status,
+      impact,
+      note: pick(notes),
+    });
+  }
+
+  return injuries;
+}
+
+function generateBettingLines(winProb: number, predictedTotal: number, sport: Sport): BettingLine {
+  const homeFavorite = winProb >= 50;
+  const favoriteProb = Math.max(winProb, 100 - winProb) / 100;
+
+  const toMoneyline = (prob: number) => {
+    if (prob >= 0.5) return Math.round(-100 * prob / (1 - prob));
+    return Math.round(100 * (1 - prob) / prob);
+  };
+
+  const spreadMap: Record<Sport, number> = { baseball: 1.5, basketball: 1, football: 1, soccer: 0.5 };
+  const rawSpread = (favoriteProb - 0.5) * (sport === 'basketball' ? 30 : sport === 'football' ? 20 : sport === 'soccer' ? 4 : 4);
+  const spreadStep = spreadMap[sport];
+  const spread = Math.round(rawSpread / spreadStep) * spreadStep;
+
+  const overProb = rand(42, 58);
+
+  return {
+    homeMoneyline: toMoneyline(winProb / 100),
+    awayMoneyline: toMoneyline((100 - winProb) / 100),
+    spread: Math.max(spreadStep, spread),
+    spreadFavorite: homeFavorite ? 'home' : 'away',
+    overUnder: predictedTotal,
+    overProbability: overProb,
+    underProbability: Math.round((100 - overProb) * 10) / 10,
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -135,6 +322,10 @@ function predictBaseball(game: Game): Omit<ProbabilisticAnalysis, 'game'> {
       `Ventaja de local: +${homeAdv}% de probabilidad base`,
     ],
     probabilityDistribution: buildDistribution(lambda, 14),
+    headToHead: generateH2H(game),
+    weather: generateWeather(game),
+    injuries: generateInjuries(game),
+    bettingLines: generateBettingLines(homeWinProb, predictedHome + predictedAway, 'baseball'),
   };
 }
 
@@ -246,6 +437,10 @@ function predictBasketball(game: Game): Omit<ProbabilisticAnalysis, 'game'> {
       score: String(Math.round(Number(d.score) * 10 + 90)),
       probability: d.probability,
     })),
+    headToHead: generateH2H(game),
+    weather: generateWeather(game),
+    injuries: generateInjuries(game),
+    bettingLines: generateBettingLines(homeWinProb, predictedHome + predictedAway, 'basketball'),
   };
 }
 
@@ -357,6 +552,10 @@ function predictFootball(game: Game): Omit<ProbabilisticAnalysis, 'game'> {
       score: String(Number(d.score) * 7),
       probability: d.probability,
     })),
+    headToHead: generateH2H(game),
+    weather: generateWeather(game),
+    injuries: generateInjuries(game),
+    bettingLines: generateBettingLines(homeWinProb, predictedHome + predictedAway, 'football'),
   };
 }
 
@@ -465,6 +664,10 @@ function predictSoccer(game: Game): Omit<ProbabilisticAnalysis, 'game'> {
       `Ventaja de local: +${homeAdv}% sobre el visitante`,
     ],
     probabilityDistribution: buildDistribution(lambda, 6),
+    headToHead: generateH2H(game),
+    weather: generateWeather(game),
+    injuries: generateInjuries(game),
+    bettingLines: generateBettingLines(Math.round(adjHomeWin), predictedHome + predictedAway, 'soccer'),
   };
 }
 

@@ -6,6 +6,11 @@ import {
 import { TrendingUp, Target, Users, BookOpen, ChevronDown, ChevronUp, Zap } from 'lucide-react';
 import type { ProbabilisticAnalysis } from '../types';
 import { getSportConfig } from '../utils/sports';
+import HeadToHeadPanel from './HeadToHeadPanel';
+import WeatherImpactPanel from './WeatherImpact';
+import InjuryReportPanel from './InjuryReport';
+import BettingLinesPanel from './BettingLines';
+import ShareButton from './ShareButton';
 
 interface Props {
   analysis: ProbabilisticAnalysis;
@@ -99,7 +104,10 @@ export default function AnalysisPanel({ analysis }: Props) {
       >
         <div className="flex items-center justify-between mb-4">
           <img src={config.logo} alt="" className="w-8 h-8 object-contain" />
-          <ConfidenceBadge value={confidenceLevel} />
+          <div className="flex items-center gap-2">
+            <ConfidenceBadge value={confidenceLevel} />
+            <ShareButton analysis={analysis} />
+          </div>
         </div>
 
         {/* Score display */}
@@ -250,6 +258,33 @@ export default function AnalysisPanel({ analysis }: Props) {
           ))}
         </ul>
       </div>
+
+      {/* Head-to-Head */}
+      <HeadToHeadPanel
+        h2h={analysis.headToHead}
+        homeTeam={game.homeTeam.name}
+        awayTeam={game.awayTeam.name}
+        sport={game.sport}
+      />
+
+      {/* Weather & Injuries row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <WeatherImpactPanel weather={analysis.weather} sport={game.sport} />
+        <InjuryReportPanel
+          injuries={analysis.injuries}
+          homeTeam={game.homeTeam.name}
+          awayTeam={game.awayTeam.name}
+          sport={game.sport}
+        />
+      </div>
+
+      {/* Betting Lines */}
+      <BettingLinesPanel
+        lines={analysis.bettingLines}
+        homeTeam={game.homeTeam.name}
+        awayTeam={game.awayTeam.name}
+        sport={game.sport}
+      />
     </div>
   );
 }

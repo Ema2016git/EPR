@@ -46,6 +46,45 @@ export interface StatAnalysis {
   category: 'scoring' | 'pitching' | 'defense' | 'offense';
 }
 
+export interface HeadToHead {
+  homeWins: number;
+  awayWins: number;
+  draws: number;
+  totalGames: number;
+  homeStreak: number;
+  awayStreak: number;
+  lastResult: string;
+  lastDate: string;
+}
+
+export interface WeatherCondition {
+  temp: number;
+  wind: number;
+  condition: 'sunny' | 'cloudy' | 'rainy' | 'snowy' | 'windy' | 'dome';
+  humidity: number;
+  impact: string;
+  affectedMetrics: string[];
+}
+
+export interface InjuryInfo {
+  playerName: string;
+  team: 'home' | 'away';
+  position: string;
+  status: 'out' | 'doubtful' | 'questionable';
+  impact: 'high' | 'medium' | 'low';
+  note: string;
+}
+
+export interface BettingLine {
+  homeMoneyline: number;
+  awayMoneyline: number;
+  spread: number;
+  spreadFavorite: 'home' | 'away';
+  overUnder: number;
+  overProbability: number;
+  underProbability: number;
+}
+
 export interface ProbabilisticAnalysis {
   game: Game;
   scoreExplanation: string;
@@ -57,6 +96,10 @@ export interface ProbabilisticAnalysis {
   scorePrediction?: { home: number; away: number };
   keyFactors: string[];
   probabilityDistribution: { score: string; probability: number }[];
+  headToHead: HeadToHead;
+  weather: WeatherCondition;
+  injuries: InjuryInfo[];
+  bettingLines: BettingLine;
 }
 
 export interface SearchResult {

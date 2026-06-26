@@ -12,3 +12,33 @@ body {
   @apply bg-gray-950 text-white;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeInUp 0.5s ease-out both;
+}
+
+.animate-fadeIn:nth-child(2) { animation-delay: 0.1s; }
+.animate-fadeIn:nth-child(3) { animation-delay: 0.15s; }
+.animate-fadeIn:nth-child(4) { animation-delay: 0.2s; }
+.animate-fadeIn:nth-child(5) { animation-delay: 0.25s; }
+.animate-fadeIn:nth-child(6) { animation-delay: 0.3s; }
+
+@keyframes countUp {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.animate-countUp {
+  animation: countUp 0.4s ease-out both;
+}
