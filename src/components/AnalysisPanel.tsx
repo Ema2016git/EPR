@@ -81,8 +81,8 @@ export default function AnalysisPanel({ analysis }: Props) {
   const config = getSportConfig(analysis.game.sport);
   const { game, winProbability, keyStats, topPerformers, keyFactors, probabilityDistribution, confidenceLevel } = analysis;
 
-  const homeScore = game.homeScore;
-  const awayScore = game.awayScore;
+  const homeScore = analysis.scorePrediction?.home;
+  const awayScore = analysis.scorePrediction?.away;
 
   const radarData = keyStats.slice(0, 5).map((s) => ({
     subject: s.metric.split(' - ')[0].split(' ')[0],
@@ -117,7 +117,7 @@ export default function AnalysisPanel({ analysis }: Props) {
               {homeScore ?? '?'} <span className="text-white/30">-</span> {awayScore ?? '?'}
             </div>
             <div className="text-xs font-medium mt-1 uppercase tracking-widest" style={{ color: config.color }}>
-              {game.status === 'final' ? 'Final' : game.status === 'live' ? '🔴 En Vivo' : 'Próximo'}
+              Marcador Proyectado
             </div>
             <div className="text-xs text-white/30 mt-1">
               {new Date(game.date + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', month: 'long', day: 'numeric' })}
@@ -151,7 +151,7 @@ export default function AnalysisPanel({ analysis }: Props) {
       <div className="bg-white/5 rounded-2xl p-5 border border-white/10">
         <div className="flex items-center gap-2 mb-3">
           <BookOpen className="w-5 h-5" style={{ color: config.color }} />
-          <h3 className="font-bold text-white">¿Por qué este marcador?</h3>
+          <h3 className="font-bold text-white">¿Qué esperamos de este juego?</h3>
         </div>
         <p className="text-white/70 leading-relaxed">{analysis.scoreExplanation}</p>
         <div className="mt-3 pt-3 border-t border-white/10">
@@ -163,7 +163,7 @@ export default function AnalysisPanel({ analysis }: Props) {
       <div>
         <div className="flex items-center gap-2 mb-3">
           <Target className="w-5 h-5" style={{ color: config.color }} />
-          <h3 className="font-bold text-white">Métricas Clave</h3>
+          <h3 className="font-bold text-white">Métricas Proyectadas</h3>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {keyStats.map((stat, i) => (
@@ -219,7 +219,7 @@ export default function AnalysisPanel({ analysis }: Props) {
       <div>
         <div className="flex items-center gap-2 mb-3">
           <Users className="w-5 h-5" style={{ color: config.color }} />
-          <h3 className="font-bold text-white">Performances Destacadas</h3>
+          <h3 className="font-bold text-white">Proyecciones Individuales</h3>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {topPerformers.map((p, i) => (
@@ -239,7 +239,7 @@ export default function AnalysisPanel({ analysis }: Props) {
       <div className="bg-white/5 rounded-2xl p-5 border border-white/10">
         <h3 className="font-bold text-white mb-3 flex items-center gap-2">
           <Zap className="w-5 h-5" style={{ color: config.color }} />
-          Factores Determinantes
+          Factores Clave a Observar
         </h3>
         <ul className="space-y-2">
           {keyFactors.map((factor, i) => (

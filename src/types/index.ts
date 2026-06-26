@@ -27,6 +27,7 @@ export interface Game {
   sport: Sport;
   season?: string;
   venue?: string;
+  time?: string;
 }
 
 export interface PlayerStat {

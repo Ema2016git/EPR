@@ -21,15 +21,14 @@ export default function GameSearch({ sport, games, loading, onSearch, onSelectGa
     onSearch(query);
   };
 
-  const formatScore = (game: Game) => {
-    if (game.homeScore === undefined || game.awayScore === undefined) return 'vs';
-    return `${game.homeScore} - ${game.awayScore}`;
-  };
-
   const getStatusLabel = (game: Game) => {
-    if (game.status === 'final') return 'Final';
     if (game.status === 'live') return '🔴 En Vivo';
-    return 'Programado';
+    const gameDate = new Date(game.date + 'T12:00:00');
+    const today = new Date();
+    const diffDays = Math.ceil((gameDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays === 0) return 'Hoy';
+    if (diffDays === 1) return 'Mañana';
+    return `En ${diffDays} días`;
   };
 
   return (
@@ -41,7 +40,7 @@ export default function GameSearch({ sport, games, loading, onSearch, onSelectGa
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Buscar equipo... (ej. ${config.emoji} Yankees, Lakers...)`}
+            placeholder={`Buscar equipo... (ej. Yankees, Lakers, Real Madrid...)`}
             className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:border-transparent transition-all"
             style={{ '--tw-ring-color': config.color } as React.CSSProperties}
           />
@@ -60,7 +59,7 @@ export default function GameSearch({ sport, games, loading, onSearch, onSelectGa
       {loading && (
         <div className="flex items-center justify-center py-8 gap-3 text-white/50">
           <Loader2 className="w-6 h-6 animate-spin" />
-          <span>Buscando juegos recientes...</span>
+          <span>Buscando próximos juegos...</span>
         </div>
       )}
 
@@ -101,14 +100,17 @@ export default function GameSearch({ sport, games, loading, onSearch, onSelectGa
                       </div>
                     </div>
 
-                    {/* Score */}
+                    {/* VS + Time */}
                     <div className="text-center shrink-0">
                       <div className="text-xl font-bold text-white tabular-nums">
-                        {formatScore(game)}
+                        vs
                       </div>
+                      {game.time && (
+                        <div className="text-xs text-white/50 mt-0.5">{game.time} hrs</div>
+                      )}
                       <div
                         className="text-xs font-medium mt-0.5"
-                        style={{ color: game.status === 'final' ? config.color : game.status === 'live' ? '#ef4444' : '#94a3b8' }}
+                        style={{ color: config.color }}
                       >
                         {getStatusLabel(game)}
                       </div>

@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import SportSelector from '../components/SportSelector';
 import GameSearch from '../components/GameSearch';
 import AnalysisPanel from '../components/AnalysisPanel';
-import { searchGamesByTeam, getRecentGames } from '../services/gamesService';
+import { searchGamesByTeam, getUpcomingGames } from '../services/gamesService';
 import { analyzeGame } from '../utils/probabilisticEngine';
 import type { Game, ProbabilisticAnalysis, Sport } from '../types';
 import { getSportConfig } from '../utils/sports';
@@ -25,8 +25,8 @@ export default function Home() {
     setAnalysis(null);
     setLoading(true);
     try {
-      const recent = await getRecentGames(s);
-      setGames(recent);
+      const upcoming = await getUpcomingGames(s);
+      setGames(upcoming);
     } finally {
       setLoading(false);
     }
@@ -95,15 +95,15 @@ export default function Home() {
             <span className="text-white">R</span>
           </h1>
           <p className="text-white/50 mt-3 text-lg max-w-xl mx-auto">
-            Selecciona un deporte, busca un juego y descubre{' '}
-            <span className="text-white/80 font-semibold">estadísticamente</span> por qué
-            ocurrió ese marcador.
+            Selecciona un deporte, elige un juego futuro y te damos la{' '}
+            <span className="text-white/80 font-semibold">predicción estadística</span>: marcador probable,
+            ponches esperados, factores clave y más.
           </p>
         </header>
 
         {/* Breadcrumb steps */}
         <div className="flex items-center justify-center gap-2 mb-8">
-          {(['Deporte', 'Juego', 'Análisis'] as const).map((label, i) => {
+          {(['Deporte', 'Juego', 'Predicción'] as const).map((label, i) => {
             const stepNum = (i + 1) as 1 | 2 | 3;
             const isActive = step === stepNum;
             const isDone = step > stepNum;
@@ -143,7 +143,7 @@ export default function Home() {
             <section className="bg-white/5 rounded-2xl p-6 border border-white/10">
               <h2 className="font-bold text-white mb-4 flex items-center gap-2">
                 <span className="text-xl">{config?.emoji}</span>
-                Busca un partido de {config?.name}
+                Próximos partidos de {config?.name}
               </h2>
               <GameSearch
                 sport={sport}
@@ -165,12 +165,12 @@ export default function Home() {
                     {analyzing ? (
                       <>
                         <RefreshCw className="w-5 h-5 animate-spin" />
-                        Analizando probabilidades...
+                        Calculando predicción...
                       </>
                     ) : (
                       <>
                         <BarChart3 className="w-5 h-5" />
-                        Analizar este juego
+                        Predecir este juego
                         <ChevronRight className="w-4 h-4" />
                       </>
                     )}
@@ -189,19 +189,19 @@ export default function Home() {
                     className="w-16 h-16 rounded-full border-4 border-t-transparent animate-spin"
                     style={{ borderColor: `${config?.color ?? '#3b82f6'}40`, borderTopColor: config?.color ?? '#3b82f6' }}
                   />
-                  <p className="text-white/60 font-medium">Calculando probabilidades estadísticas...</p>
-                  <p className="text-white/30 text-sm">Analizando factores históricos y tendencias</p>
+                  <p className="text-white/60 font-medium">Calculando predicción estadística...</p>
+                  <p className="text-white/30 text-sm">Analizando tendencias, promedios y factores clave</p>
                 </div>
               ) : analysis ? (
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="font-bold text-xl text-white">Análisis EPR</h2>
+                    <h2 className="font-bold text-xl text-white">Predicción EPR</h2>
                     <button
                       onClick={handleReset}
                       className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all border border-white/10"
                     >
                       <RefreshCw className="w-4 h-4" />
-                      Nuevo análisis
+                      Nueva predicción
                     </button>
                   </div>
                   <AnalysisPanel analysis={analysis} />

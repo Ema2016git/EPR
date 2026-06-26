@@ -3,14 +3,6 @@ import type { Game, Sport } from '../types';
 
 const SPORTS_DB_BASE = 'https://www.thesportsdb.com/api/v1/json/3';
 
-// Map sport ID to TheSportsDB league IDs
-const LEAGUE_IDS: Record<Sport, string> = {
-  baseball: '4424',    // MLB
-  basketball: '4387',  // NBA
-  football: '4391',    // NFL
-  soccer: '4335',      // La Liga (default), could expand
-};
-
 const SPORT_NAMES: Record<Sport, string> = {
   baseball: 'Baseball',
   basketball: 'Basketball',
@@ -18,11 +10,7 @@ const SPORT_NAMES: Record<Sport, string> = {
   soccer: 'Soccer',
 };
 
-
 function parseEventToGame(event: Record<string, string>, sport: Sport): Game {
-  const homeScore = event.intHomeScore ? parseInt(event.intHomeScore) : undefined;
-  const awayScore = event.intAwayScore ? parseInt(event.intAwayScore) : undefined;
-
   return {
     id: event.idEvent ?? Math.random().toString(),
     homeTeam: {
@@ -38,12 +26,13 @@ function parseEventToGame(event: Record<string, string>, sport: Sport): Game {
       logo: event.strAwayTeamBadge,
     },
     date: event.dateEvent ?? new Date().toISOString().split('T')[0],
-    homeScore,
-    awayScore,
-    status: homeScore !== undefined ? 'final' : 'scheduled',
+    homeScore: undefined,
+    awayScore: undefined,
+    status: 'scheduled',
     sport,
     venue: event.strVenue,
     season: event.strSeason,
+    time: event.strTime?.substring(0, 5),
   };
 }
 
@@ -51,7 +40,6 @@ export async function searchGamesByTeam(query: string, sport: Sport): Promise<Ga
   if (!query.trim()) return [];
 
   try {
-    // Search for teams matching the query
     const teamRes = await axios.get(`${SPORTS_DB_BASE}/searchteams.php`, {
       params: { t: query },
       timeout: 8000,
@@ -60,20 +48,19 @@ export async function searchGamesByTeam(query: string, sport: Sport): Promise<Ga
     const teams: Record<string, string>[] = teamRes.data?.teams ?? [];
     if (!teams.length) return generateFallbackGames(query, sport);
 
-    // Filter to the right sport
     const sportTeams = teams.filter(
       (t) => t.strSport === SPORT_NAMES[sport] || teams.length <= 3
     );
 
     const team = sportTeams[0] ?? teams[0];
 
-    // Fetch last 5 events for the team
-    const eventsRes = await axios.get(`${SPORTS_DB_BASE}/eventslast.php`, {
+    // Fetch NEXT 5 upcoming events for the team
+    const eventsRes = await axios.get(`${SPORTS_DB_BASE}/eventsnext.php`, {
       params: { id: team.idTeam },
       timeout: 8000,
     });
 
-    const events: Record<string, string>[] = eventsRes.data?.results ?? [];
+    const events: Record<string, string>[] = eventsRes.data?.events ?? [];
     if (!events.length) return generateFallbackGames(query, sport);
 
     return events.slice(0, 5).map((e) => parseEventToGame(e, sport));
@@ -82,30 +69,37 @@ export async function searchGamesByTeam(query: string, sport: Sport): Promise<Ga
   }
 }
 
-export async function getRecentGames(sport: Sport): Promise<Game[]> {
+export async function getUpcomingGames(sport: Sport): Promise<Game[]> {
   try {
-    const leagueId = LEAGUE_IDS[sport];
-    const year = new Date().getFullYear();
-
-    const res = await axios.get(`${SPORTS_DB_BASE}/eventsseason.php`, {
-      params: { id: leagueId, s: `${year - 1}-${year}` },
+    const teamRes = await axios.get(`${SPORTS_DB_BASE}/searchteams.php`, {
+      params: { t: POPULAR_TEAMS[sport][0].name },
       timeout: 8000,
     });
 
-    const events: Record<string, string>[] = res.data?.events ?? [];
-    const finished = events.filter((e) => e.intHomeScore && e.strStatus === 'Match Finished');
-    const slice = finished.slice(-10).reverse();
-    return slice.map((e) => parseEventToGame(e, sport));
+    const teams: Record<string, string>[] = teamRes.data?.teams ?? [];
+    if (!teams.length) return generateFallbackGames('', sport);
+
+    const team = teams[0];
+
+    const eventsRes = await axios.get(`${SPORTS_DB_BASE}/eventsnext.php`, {
+      params: { id: team.idTeam },
+      timeout: 8000,
+    });
+
+    const events: Record<string, string>[] = eventsRes.data?.events ?? [];
+    if (!events.length) return generateFallbackGames('', sport);
+
+    return events.slice(0, 8).map((e) => parseEventToGame(e, sport));
   } catch {
     return generateFallbackGames('', sport);
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Fallback: realistic sample data when API is unavailable
+// Fallback: realistic upcoming game data when API is unavailable
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SAMPLE_TEAMS: Record<Sport, { name: string; abbr: string }[]> = {
+const POPULAR_TEAMS: Record<Sport, { name: string; abbr: string }[]> = {
   baseball: [
     { name: 'New York Yankees', abbr: 'NYY' },
     { name: 'Los Angeles Dodgers', abbr: 'LAD' },
@@ -144,25 +138,26 @@ const SAMPLE_TEAMS: Record<Sport, { name: string; abbr: string }[]> = {
     { name: 'Liverpool', abbr: 'LIV' },
     { name: 'PSG', abbr: 'PSG' },
     { name: 'Inter Milan', abbr: 'INT' },
-    { name: 'Atlético Madrid', abbr: 'ATM' },
+    { name: 'Atletico Madrid', abbr: 'ATM' },
   ],
 };
 
-const SPORT_SCORES: Record<Sport, () => [number, number]> = {
-  baseball: () => [Math.floor(Math.random() * 9) + 1, Math.floor(Math.random() * 9)],
-  basketball: () => [Math.floor(Math.random() * 35) + 95, Math.floor(Math.random() * 35) + 95],
-  football: () => [Math.floor(Math.random() / 7 * 42), Math.floor(Math.random() / 7 * 42)],
-  soccer: () => [Math.floor(Math.random() * 4), Math.floor(Math.random() * 3)],
+const GAME_TIMES: Record<Sport, string[]> = {
+  baseball: ['19:05', '13:10', '18:40', '20:10', '16:05'],
+  basketball: ['19:30', '20:00', '21:30', '19:00', '20:30'],
+  football: ['13:00', '16:25', '20:20', '13:00', '16:05'],
+  soccer: ['15:00', '17:30', '20:00', '21:00', '14:00'],
 };
 
 function generateFallbackGames(query: string, sport: Sport): Game[] {
-  const teams = SAMPLE_TEAMS[sport];
+  const teams = POPULAR_TEAMS[sport];
   const filtered = query
     ? teams.filter((t) => t.name.toLowerCase().includes(query.toLowerCase()))
     : teams;
 
   const pool = filtered.length ? filtered : teams;
   const games: Game[] = [];
+  const times = GAME_TIMES[sport];
 
   for (let i = 0; i < Math.min(5, pool.length); i++) {
     const homeIdx = i % pool.length;
@@ -171,20 +166,20 @@ function generateFallbackGames(query: string, sport: Sport): Game[] {
 
     const home = pool[homeIdx];
     const away = pool[awayIdx];
-    const [hs, as] = SPORT_SCORES[sport]();
-    const daysAgo = i * 3 + 1;
+    const daysAhead = i * 2 + 1;
     const date = new Date();
-    date.setDate(date.getDate() - daysAgo);
+    date.setDate(date.getDate() + daysAhead);
 
     games.push({
-      id: `fallback-${sport}-${i}`,
+      id: `upcoming-${sport}-${i}`,
       homeTeam: { id: `h-${i}`, name: home.name, abbreviation: home.abbr },
       awayTeam: { id: `a-${i}`, name: away.name, abbreviation: away.abbr },
       date: date.toISOString().split('T')[0],
-      homeScore: hs,
-      awayScore: as,
-      status: 'final',
+      homeScore: undefined,
+      awayScore: undefined,
+      status: 'scheduled',
       sport,
+      time: times[i % times.length],
     });
   }
 
